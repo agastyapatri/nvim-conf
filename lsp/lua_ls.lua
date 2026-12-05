@@ -12,4 +12,14 @@ return {
 		'selene.yml',
 		'.git',
 	},
+	settings = {
+		Lua = {
+			runtime = { version = 'LuaJIT' },
+			-- make the Neovim runtime (and so the `vim` global) known to the server
+			workspace = {
+				checkThirdParty = false,
+				library = { vim.env.VIMRUNTIME },
+			},
+		},
+	},
 }

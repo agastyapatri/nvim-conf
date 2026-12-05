@@ -1,5 +1,3 @@
-local retrobox_red2 = "#ff5c57"
-local retrobox_blue  = "#458588"  -- blue
 local retrobox_black = "#1d2021"  -- black
 local retrobox_red = "#cc241d"  -- red
 local retrobox_green = "#98971a"  -- green
@@ -16,128 +14,89 @@ local retrobox_bright_blue = "#83a598"  -- bright blue
 local retrobox_bright_magenta = "#d3869b"  -- bright magenta
 local retrobox_bright_cyan = "#8ec07c"  -- bright cyan
 local retrobox_bright_white = "#ebdbb2"  -- bright white
--- local main_UI_accent = retrobox_bright_blue
-local main_UI_accent = retrobox_magenta
-vim.g.terminal_color_0  = retrobox_black
-vim.g.terminal_color_1  = "#cc241d"  -- red
-vim.g.terminal_color_2  = "#98971a"  -- green
-vim.g.terminal_color_3  = "#d79921"  -- yellow
-vim.g.terminal_color_4  = "#458588"  -- blue
-vim.g.terminal_color_5  = "#b16286"  -- magenta
-vim.g.terminal_color_6  = "#689d6a"  -- cyan
-vim.g.terminal_color_7  = "#a89984"  -- white
-vim.g.terminal_color_8  = "#928374"  -- bright black
-vim.g.terminal_color_9  = "#fb4934"  -- bright red
-vim.g.terminal_color_10 = "#b8bb26"  -- bright green
-vim.g.terminal_color_11 = "#fabd2f"  -- bright yellow
-vim.g.terminal_color_12 = "#83a598"  -- bright blue
-vim.g.terminal_color_13 = "#d3869b"  -- bright magenta
-vim.g.terminal_color_14 = "#8ec07c"  -- bright cyan
-vim.g.terminal_color_15 = "#ebdbb2"  -- bright white
+local main_UI_accent = retrobox_red
 
+-- terminal_color_0 .. terminal_color_15, in order
+local terminal_colors = {
+	retrobox_black, retrobox_red, retrobox_green, retrobox_yellow,
+	retrobox_blue, retrobox_magenta, retrobox_cyan, retrobox_white,
+	retrobox_bright_black, retrobox_bright_red, retrobox_bright_green, retrobox_bright_yellow,
+	retrobox_bright_blue, retrobox_bright_magenta, retrobox_bright_cyan, retrobox_bright_white,
+}
 
---	making comments italic
-vim.api.nvim_create_autocmd('ColorScheme', {
-	pattern = 'retrobox', 
-	callback = function()
-		vim.api.nvim_set_hl(0, 'Comment', {fg = retrobox_bright_black, italic = true})
-	end,
+-- Applied on every `:colorscheme retrobox`, so the overrides survive switching themes and back.
+-- The colorscheme sets its own terminal colours and highlights, so these must run after it.
+local function apply_overrides()
+	for i, color in ipairs(terminal_colors) do
+		vim.g["terminal_color_" .. (i - 1)] = color
+	end
+
+	local set_hl = vim.api.nvim_set_hl
+
+	-- italic comments
+	set_hl(0, "Comment", { fg = retrobox_bright_black, italic = true })
+
+	-- Cursor
+	set_hl(0, "Cursor", { bg = "#00D203" })
+
+	-- Noice
+	set_hl(0, "NoiceCmdlinePopupBorder", { bg = retrobox_black, fg = main_UI_accent })
+
+	-- fzf-lua
+	set_hl(0, "FzfCustomStyle", { bg = retrobox_black, fg = main_UI_accent })
+
+	-- blink.cmp (it only sets defaults, so these don't get overridden when it loads)
+	set_hl(0, "BlinkCmpMenu", { bg = retrobox_black })
+	set_hl(0, "BlinkCmpMenuBorder", { bg = retrobox_black, fg = retrobox_white })
+	set_hl(0, "BlinkCmpScrollBarGutter", { bg = retrobox_black })
+	set_hl(0, "BlinkCmpScrollBarThumb", {
+		bg = "#504945",
+		-- bg = main_UI_accent
+	})
+
+	set_hl(0, "LazyBorder", { fg = main_UI_accent })
+	-- floats (LSP hover/signature help via noice, etc.) share the editor background,
+	-- so only the border separates them from the buffer
+	set_hl(0, "NormalFloat", { fg = retrobox_bright_white, bg = retrobox_black })
+	set_hl(0, "FloatBorder", { fg = main_UI_accent, bg = retrobox_black })
+	set_hl(0, "FloatTitle", { fg = main_UI_accent, bg = retrobox_black })
+	set_hl(0, "LazyNormal", { bg = retrobox_black })
+	set_hl(0, "Normal", { fg = retrobox_bright_white, bg = retrobox_black })
+	set_hl(0, "TermBg", { bg = retrobox_black })
+	set_hl(0, "WinSeparator", { fg = main_UI_accent, bg = main_UI_accent })
+	set_hl(0, "RetroboxDiagnosticPopupBg", { fg = retrobox_bright_red, bg = retrobox_black })
+	set_hl(0, "RetroboxDiagnosticPopupBorder", { fg = retrobox_white, bg = retrobox_black })
+end
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("RetroboxOverrides", { clear = true }),
+	pattern = "retrobox",
+	callback = apply_overrides,
 })
 
-
-
-
--- Load colorscheme first
-vim.cmd.colorscheme('retrobox')
-
-
--- Cursor
-vim.api.nvim_set_hl(0, "Cursor", {
-  bg = "#00D203",
-})
+vim.cmd.colorscheme("retrobox")
 
 vim.opt.guicursor = { "i:block-Cursor" }
 
--- Noice
-vim.api.nvim_set_hl(0, "NoiceCmdlinePopupBorder", {
-  bg = retrobox_black,
-  fg = main_UI_accent
-})
-
--- fzf-lua
-vim.api.nvim_set_hl(0, "FzfCustomStyle", {
-  bg = retrobox_black,
-  fg = main_UI_accent
-})
-
 require("fzf-lua").setup({
-  winopts = {
-    border = "rounded",
-  },
-  hls = {
-    border = "FzfCustomStyle",
-    preview_border = "FzfCustomStyle",
-    title = "FzfCustomStyle",
-    preview_title = "FzfCustomStyle",
-  },
-})
-
--- blink.cmp
-vim.api.nvim_create_autocmd("User", {
-	pattern = "BlinkCmpMenuOpen",
-	callback = function()
-		vim.api.nvim_set_hl(0, "BlinkCmpMenu", {
-			bg = retrobox_black,
-		})
-
-		vim.api.nvim_set_hl(0, "BlinkCmpMenuBorder", {
-			bg = retrobox_black,
-			fg = retrobox_white
-		})
-
-		vim.api.nvim_set_hl(0, "BlinkCmpScrollBarGutter", {
-			bg = retrobox_black,
-		})
-
-		vim.api.nvim_set_hl(0, "BlinkCmpScrollBarThumb", {
-			bg = "#504945",
-			-- bg = main_UI_accent
-		})
-	end,
-})
-
-vim.api.nvim_set_hl(0, "LazyBorder", { fg = main_UI_accent})
-vim.api.nvim_set_hl(0, "FloatBorder", { fg = main_UI_accent })
-vim.api.nvim_set_hl(0, "LazyNormal", {bg=retrobox_black})
-vim.api.nvim_set_hl(0, "Normal", {fg = retrobox_bright_white, bg = retrobox_black})
-vim.api.nvim_set_hl(0, "TermBg", {bg = retrobox_black})
-vim.api.nvim_set_hl(0, "WinSeparator", { fg = main_UI_accent, bg = main_UI_accent })
-vim.api.nvim_set_hl(0, "RetroboxDiagnosticPopupBg", { fg = retrobox_bright_red, bg = retrobox_black })
-vim.api.nvim_set_hl(0, "RetroboxDiagnosticPopupBorder", { fg = retrobox_white, bg = retrobox_black })
-vim.diagnostic.config({
-	float = {
-		border = "rounded", 
-		winhighlight = "NormalFloat:RetroboxDiagnosticPopupBg, FloatBorder:RetroboxDiagnosticPopupBorder"
+	winopts = {
+		border = "rounded",
 	},
-})
+	hls = {
+		border = "FzfCustomStyle",
+		preview_border = "FzfCustomStyle",
+		title = "FzfCustomStyle",
+		preview_title = "FzfCustomStyle",
+	},
+}, true) -- `true` merges with configs/fzf-lua.lua instead of resetting it
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- vim.diagnostic's float options have no `winhighlight`, so apply it to the
+-- window that open_float creates (also covers floats opened by diagnostic.jump)
+local diagnostic_open_float = vim.diagnostic.open_float
+vim.diagnostic.open_float = function(...)
+	local bufnr, winid = diagnostic_open_float(...)
+	if winid and vim.api.nvim_win_is_valid(winid) then
+		vim.wo[winid].winhighlight = "NormalFloat:RetroboxDiagnosticPopupBg,FloatBorder:RetroboxDiagnosticPopupBorder"
+	end
+	return bufnr, winid
+end

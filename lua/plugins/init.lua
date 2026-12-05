@@ -1,6 +1,15 @@
+-- used by the nvim-treesitter-textobjects keys below
+local function select_textobject(query)
+	return function()
+		require("nvim-treesitter-textobjects.select").select_textobject(query, "textobjects")
+	end
+end
+
 return {
 	{
-		"mason-org/mason.nvim" },
+		"mason-org/mason.nvim",
+		opts = {},
+	},
 	{	
 		'tpope/vim-fugitive',
 		event = 'VeryLazy',
@@ -11,22 +20,22 @@ return {
 
 	},
 	-- 	COLORSCHEMES 
+	-- retrobox (built in) is the active one, set in lua/configs/retrobox.lua. These stay
+	-- installed but only load when picked with :colorscheme
 	{	
 		"folke/tokyonight.nvim",
-		lazy = false,
-		priority = 1000,
+		lazy = true,
 		opts = {},
 	},
 	{	
 		"webhooked/kanso.nvim",
-		lazy = false,
-		priority = 1000,
+		lazy = true,
 		opts = {},
 	},
 	{	
 		"catppuccin/nvim",
 		name="catppuccin",
-		priority=1000,
+		lazy = true,
 	},
 	{
 		'windwp/nvim-autopairs',
@@ -40,22 +49,32 @@ return {
 		opts={}
 	},
 	{
+		-- loaded at startup; set up in lua/configs/toggleterm.lua
 		'akinsho/toggleterm.nvim', 
-		event = 'InsertEnter',
 		version = "*", 
-		config = true,
-
 	},
 
 
-	-- {
-	-- 	"nvim-tree/nvim-tree.lua",
-	-- 	version = "*",
-	-- 	lazy = true, 
-	-- 	dependencies = {
-	-- 		"nvim-tree/nvim-web-devicons",
-	-- 	}
-	-- },
+	{
+		-- image previews in neo-tree (`P`); see configs/neotree.lua for how it gets loaded
+		"3rd/image.nvim",
+		lazy = true,
+		cond = not vim.g.neovide, -- needs a terminal graphics protocol; Neovide has none
+		build = false, -- uses the ImageMagick CLI, so no luarocks build
+		opts = {
+			backend = "kitty",
+			processor = "magick_cli",
+			-- only used for neo-tree previews, not inline in documents. setup() merges with the
+			-- defaults, so each integration that is on by default has to be switched off here
+			integrations = {
+				markdown = { enabled = false },
+				neorg = { enabled = false },
+				typst = { enabled = false },
+				asciidoc = { enabled = false },
+				syslang = { enabled = false },
+			},
+		},
+	},
 	{
 		"nvim-neo-tree/neo-tree.nvim",
 		branch = "v3.x",
@@ -102,12 +121,12 @@ return {
 				local gs = package.loaded.gitsigns
 				vim.keymap.set({'n', 'v'}, ']c', function()
 					if vim.wo.diff then return ']c' end
-					vim.schedule(function() gs.next_hunk() end)
+					vim.schedule(function() gs.nav_hunk('next') end)
 					return '<Ignore>'
 				end, {expr=true, buffer = bufnr, desc = "Jump to next hunk"})
 				vim.keymap.set({'n', 'v'}, '[c', function()
 					if vim.wo.diff then return '[c' end
-					vim.schedule(function() gs.prev_hunk() end)
+					vim.schedule(function() gs.nav_hunk('prev') end)
 					return '<Ignore>'
 				end, {expr=true, buffer = bufnr, desc = "Jump to previous hunk"})
 			end,
@@ -135,10 +154,11 @@ return {
 		init = function()
 			vim.api.nvim_create_autocmd('FileType', { 
 				callback = function() 
-					-- Enable treesitter highlighting and disable regex syntax
-					pcall(vim.treesitter.start) 
-					-- Enable treesitter-based indentation
-					vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" 
+					-- Enable treesitter highlighting and disable regex syntax;
+					-- use treesitter indentation only where a parser actually exists
+					if pcall(vim.treesitter.start) then
+						vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+					end
 				end, 
 			}) 
 			local ensureinstalled = {"lua", "c", "cpp", "python", "toml", "yaml", "markdown"}
@@ -152,11 +172,8 @@ return {
 		end,
 	},
 	{
+		-- loaded at startup; set up in lua/configs/noice.lua
 		"folke/noice.nvim",
-		event = "InsertEnter",
-		opts = {
-			-- add any options here
-		},
 		dependencies = {
 			"MunifTanjim/nui.nvim",
 		}
@@ -165,7 +182,7 @@ return {
 		'saghen/blink.cmp',
 		event = "InsertEnter",
 		-- optional: provides snippets for the snippet source
-		dependencies = { 'rafamadriz/friendly-snippets', "L3MON4D3/LuaSnip" },
+		dependencies = { 'rafamadriz/friendly-snippets' },
 		version = '1.*',
 		---@module 'blink.cmp'
 		---@type blink.cmp.Config
@@ -206,8 +223,6 @@ return {
 			vim.keymap.set('n', '[;', dropbar_api.goto_context_start, { desc = 'Go to start of current context' })
 			vim.keymap.set('n', '];', dropbar_api.select_next_context, { desc = 'Select next context' })
 		end,
-		cmdline = {enabled  = false},
-		signature = {enabled = true},
 	},
 	{
 		"folke/which-key.nvim",
@@ -260,6 +275,8 @@ return {
 
 	{
 		"folke/snacks.nvim", 
+		lazy = false,
+		priority = 1000, -- set up before other plugins so it owns vim.notify from the start
 		---@type snacks.Config
 		opts = {
 			notifier = {
@@ -269,9 +286,58 @@ return {
 				margin = {top = 0, right = 1, bottom = 0},
 				gap = 0, 
 				soft = {"level", "added"},
-				border = true, 
-				ft = "markdown", 
+				border = true,
+				ft = "markdown",
+			},
+			-- Files over 1.5 MB, or with very long lines (e.g. minified JSON), get filetype "bigfile":
+			-- no treesitter, LSP or completion, just regular syntax highlighting.
+			bigfile = {
+				-- Same as snacks' default setup, plus turning off breakindent for these buffers:
+				-- it redoes the indent for every wrapped row, which made a 6 MB line take ~85 ms
+				-- per `j` and ~440 ms per typed character. It stays on everywhere else.
+				---@param ctx {buf: number, ft: string}
+				setup = function(ctx)
+					if vim.fn.exists(":NoMatchParen") ~= 0 then
+						vim.cmd([[NoMatchParen]])
+					end
+					Snacks.util.wo(0, { foldmethod = "manual", statuscolumn = "", conceallevel = 0, breakindent = false })
+					vim.b.completion = false
+					vim.b.minianimate_disable = true
+					vim.b.minihipatterns_disable = true
+					vim.schedule(function()
+						if vim.api.nvim_buf_is_valid(ctx.buf) then
+							vim.bo[ctx.buf].syntax = ctx.ft
+						end
+					end)
+				end,
 			},
 		},
 	},
-	}
+	{
+		-- treesitter text objects, e.g. `yif` yanks inside a function, `vac` selects a whole class.
+		-- Only select mappings are defined, so built-in filetype mappings don't conflict with them
+		"nvim-treesitter/nvim-treesitter-textobjects",
+		branch = "main",
+		-- loaded the first time one of these keys is used
+		keys = {
+			{ "af", select_textobject("@function.outer"), mode = { "x", "o" }, desc = "around function" },
+			{ "if", select_textobject("@function.inner"), mode = { "x", "o" }, desc = "inside function" },
+			{ "ac", select_textobject("@class.outer"), mode = { "x", "o" }, desc = "around class" },
+			{ "ic", select_textobject("@class.inner"), mode = { "x", "o" }, desc = "inside class" },
+			{ "aa", select_textobject("@parameter.outer"), mode = { "x", "o" }, desc = "around argument" },
+			{ "ia", select_textobject("@parameter.inner"), mode = { "x", "o" }, desc = "inside argument" },
+		},
+		opts = {
+			select = {
+				-- when the cursor isn't inside one, jump forward to the next one
+				lookahead = true,
+				-- whole functions and classes are selected linewise, like `ap`
+				selection_modes = {
+					["@function.outer"] = "V",
+					["@class.outer"] = "V",
+				},
+			},
+		},
+	},
+
+}

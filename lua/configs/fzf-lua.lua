@@ -5,6 +5,7 @@ fzf.setup({
 		width  = 0.6,
 		row    = 0.35,
 		col    = 0.5,
+		backdrop = 100, -- no dimming: dimmed bg exposes the border cells as a lighter rectangle
 		preview = {
 			border = "border", 
 			wrap = "nowrap", 
@@ -23,7 +24,7 @@ fzf.setup({
 		},
 	}, 
 	files = {
-		fotmatter = "path.filename_first", 
+		formatter = "path.filename_first", 
 	}, 
 	grep = {
 		rg_opts = "--column --line-number --no-heading --color=always --smart-case --hidden --glob '!.git/'",
@@ -38,5 +39,4 @@ vim.keymap.set('n', '<leader>fb', fzf.buffers, {desc = "FZF [F]ind [B]uffers"})
 vim.keymap.set('n', '<leader>lg', fzf.live_grep, { desc = '[F]ind by [G]rep' })
 vim.keymap.set('n', '<leader>fk', fzf.keymaps, { desc = '[F]ind  [K]eymaps' })
 vim.keymap.set('n', '<leader>fh', fzf.help_tags, { desc = '[F]ind  [H]elptags' })
-vim.keymap.set('n', '<leader>fR', fzf.help_tags, { desc = 'Resume Last Search' })
-
+vim.keymap.set('n', '<leader>fR', fzf.resume, { desc = 'Resume Last Search' })
