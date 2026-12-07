@@ -1,6 +1,3 @@
--- file types image.nvim can preview (its default hijack_file_patterns)
-local image_exts = { png = true, jpg = true, jpeg = true, gif = true, webp = true, avif = true }
-
 require("neo-tree").setup({
   close_if_last_window = true, -- Close Neo-tree if it's the last window left open
   popup_border_style = "rounded",
@@ -23,15 +20,12 @@ require("neo-tree").setup({
 	  ["P"] = {
 		function(state)
 		  local node = state.tree:get_node()
-		  local ext = node and node.path and vim.fn.fnamemodify(node.path, ":e"):lower()
-		  if ext and image_exts[ext] and not vim.g.neovide then
-			-- Load image.nvim on the first image preview rather than at startup. It must be loaded
-			-- here, before neo-tree looks for it: if neo-tree loads it itself, it calls setup()
-			-- with no options, which replaces the ones in lua/plugins/init.lua.
-			require("lazy").load({ plugins = { "image.nvim" } })
-			-- neo-tree's float preview copies the file's text into its own scratch buffer, which
-			-- drops the image, so images are previewed in a split instead
-			state.config = { use_float = false, use_image_nvim = true }
+		  if node and node.path and Snacks.config.image.enabled and Snacks.image.supports(node.path) then
+			-- Preview images in a split: that shows the image file's own buffer, which snacks.image
+			-- draws by itself. neo-tree's float preview copies the file's text into a scratch buffer
+			-- instead, and its use_snacks_image option attaches the image to the previously
+			-- previewed buffer when not in a float, so both are left off.
+			state.config = { use_float = false, use_snacks_image = false }
 		  end
 		  require("neo-tree.sources.common.commands").toggle_preview(state)
 		end,

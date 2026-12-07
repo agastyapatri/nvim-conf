@@ -39,6 +39,12 @@ local function apply_overrides()
 	-- Cursor
 	set_hl(0, "Cursor", { bg = "#00D203" })
 
+	-- retrobox leaves this at Neovim's default guifg=Red (#ff0000), which is off-palette and
+	-- renders thin and muddy on a dark background; virtual text, signs and floats
+	-- for errors link here. The underline doesn't link, so its guisp is set separately.
+	set_hl(0, "DiagnosticError", { fg = retrobox_bright_red })
+	set_hl(0, "DiagnosticUnderlineError", { underline = true, sp = retrobox_bright_red })
+
 	-- Noice
 	set_hl(0, "NoiceCmdlinePopupBorder", { bg = retrobox_black, fg = main_UI_accent })
 
@@ -59,7 +65,9 @@ local function apply_overrides()
 	-- so only the border separates them from the buffer
 	set_hl(0, "NormalFloat", { fg = retrobox_bright_white, bg = retrobox_black })
 	set_hl(0, "FloatBorder", { fg = main_UI_accent, bg = retrobox_black })
-	set_hl(0, "FloatTitle", { fg = main_UI_accent, bg = retrobox_black })
+	-- bright red rather than main_UI_accent: titles are thin text, and the dark red
+	-- loses too much weight to antialiasing (borders are solid lines, so they keep it)
+	set_hl(0, "FloatTitle", { fg = retrobox_bright_red, bg = retrobox_black })
 	set_hl(0, "LazyNormal", { bg = retrobox_black })
 	set_hl(0, "Normal", { fg = retrobox_bright_white, bg = retrobox_black })
 	set_hl(0, "TermBg", { bg = retrobox_black })
@@ -76,7 +84,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 
 vim.cmd.colorscheme("retrobox")
 
-vim.opt.guicursor = { "i:block-Cursor" }
+-- green block in Insert mode, and in Terminal mode (typing in a terminal buffer) to match
+vim.opt.guicursor = { "i:block-Cursor", "t:block-Cursor" }
 
 require("fzf-lua").setup({
 	winopts = {

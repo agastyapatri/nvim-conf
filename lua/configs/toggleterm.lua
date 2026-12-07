@@ -1,7 +1,6 @@
 require("toggleterm").setup{
 	size = 120,
 	direction = "vertical",
-	open_mapping = [[<C-\>]],
 	float_opts = {
 		border = 'single',
 	},

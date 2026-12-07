@@ -83,6 +83,7 @@ vim.diagnostic.config({
 
 --	LOADING PLUGIN CONFIGURATIONS
 require("configs.toggleterm")
+require("configs.termpanel")
 require("configs.fzf-lua")
 require("configs.neotree")
 require("configs.noice")
@@ -137,9 +138,24 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 	pattern = '*',
 })
 
+--	C/C++: no " * " leader inside /* */ block comments (// comments still continue on Enter)
+vim.api.nvim_create_autocmd('FileType', {
+	pattern = { 'c', 'cpp', 'h', 'hpp'},
+	callback = function()
+		vim.bo.comments = ':///,://'
+	end,
+})
+
 
 if vim.g.neovide then
-	vim.o.guifont = "JetBrainsMono Nerd Font:h10"
+	-- slight hinting matches Fedora's fontconfig default (what kitty uses); Neovide's
+	-- default full hinting snaps stems to 1px and makes coloured text look thin
+	vim.o.guifont = "JetBrainsMono Nerd Font:h10:#h-slight"
+	-- glyph edge blending; defaults are gamma 0.0 / contrast 0.5. 0.8 / 0.1 is the
+	-- Alacritty-like preset from Neovide's docs, a starting point for matching kitty.
+	-- Tune live with :let g:neovide_text_gamma = ... / :let g:neovide_text_contrast = ...
+	vim.g.neovide_text_gamma = 0.8
+	vim.g.neovide_text_contrast = 0.1
 	vim.g.neovide_opacity = 1
 	vim.g.neovide_normal_opacity = 1
 	vim.g.neovide_padding_top = 8

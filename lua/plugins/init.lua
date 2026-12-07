@@ -40,13 +40,13 @@ return {
 	{
 		'windwp/nvim-autopairs',
 		event = 'VeryLazy',
-		config = function() require("nvim-autopairs").setup {} end
-	},
-	{	
-		'lukas-reineke/indent-blankline.nvim',	
-		event = 'VeryLazy',
-		main="ibl", 
-		opts={}
+		config = function()
+			local npairs = require("nvim-autopairs")
+			local Rule = require("nvim-autopairs.rule")
+			npairs.setup {}
+			-- typing /* in C/C++ inserts the closing */ with the cursor in between
+			npairs.add_rule(Rule("/*", "*/", { "c", "cpp", "h", "hpp"}))
+		end
 	},
 	{
 		-- loaded at startup; set up in lua/configs/toggleterm.lua
@@ -55,26 +55,6 @@ return {
 	},
 
 
-	{
-		-- image previews in neo-tree (`P`); see configs/neotree.lua for how it gets loaded
-		"3rd/image.nvim",
-		lazy = true,
-		cond = not vim.g.neovide, -- needs a terminal graphics protocol; Neovide has none
-		build = false, -- uses the ImageMagick CLI, so no luarocks build
-		opts = {
-			backend = "kitty",
-			processor = "magick_cli",
-			-- only used for neo-tree previews, not inline in documents. setup() merges with the
-			-- defaults, so each integration that is on by default has to be switched off here
-			integrations = {
-				markdown = { enabled = false },
-				neorg = { enabled = false },
-				typst = { enabled = false },
-				asciidoc = { enabled = false },
-				syslang = { enabled = false },
-			},
-		},
-	},
 	{
 		"nvim-neo-tree/neo-tree.nvim",
 		branch = "v3.x",
@@ -310,6 +290,42 @@ return {
 						end
 					end)
 				end,
+			},
+			--	indentation lines 
+			indent = {
+				priority = 1, 
+				enabled  = true, 
+				char     = "|", 
+				only_scope = false, 
+				only_current = false, 
+				hl = "SnacksIndent",
+				-- highlight the current scope instantly instead of drawing it line by line
+				animate = { enabled = false },
+			},
+			-- smooth scrolling for <C-d>, <C-u>, zz, gg, the mouse wheel etc.
+			scroll = {
+				-- Neovide animates scrolling itself (neovide_scroll_animation_length in init.lua)
+				enabled = not vim.g.neovide,
+				animate = {
+					duration = { step = 10, total = 100 },
+					easing = "linear",
+				},
+				-- scrolls repeated within `delay` ms of each other (e.g. holding j) use this faster animation
+				animate_repeat = {
+					delay = 100,
+					duration = { step = 5, total = 50 },
+					easing = "linear",
+				},
+			},
+			quickfile = {
+				exclude = {"latex"},
+			},
+			-- shows image files (png, jpg, gif, webp, pdf, ...) when they are opened, including
+			-- neo-tree's `P` preview (see configs/neotree.lua)
+			image = {
+				enabled = not vim.g.neovide, -- needs the kitty graphics protocol; Neovide has none
+				-- don't render images referenced inside markdown and other documents
+				doc = { enabled = false },
 			},
 		},
 	},
